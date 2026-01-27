@@ -1,0 +1,12 @@
+# Dependencies
+.env
+.venv/
+__pycache__/
+*.pyc
+
+# Vector store data
+faiss_index/
+
+# Jupyter
+.ipynb_checkpoints/
+
