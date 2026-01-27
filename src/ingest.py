@@ -1,16 +1,17 @@
 """
 Ingest PDFs into FAISS vector store.
-Reads all PDFs from pdfs/ folder and creates embeddings.
+Reads all PDFs from pdfs/ folder and creates embeddings using Gemini.
 """
 
 import os
+os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"  # Fix OpenMP conflict
 from pathlib import Path
 
 from dotenv import load_dotenv
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.vectorstores import FAISS
-from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_google_genai import GoogleGenerativeAIEmbeddings
 
 # Load environment variables
 load_dotenv()
@@ -25,10 +26,10 @@ def load_pdfs(pdf_dir: Path) -> list:
     documents = []
     pdf_files = list(pdf_dir.glob("*.pdf"))
     
-    print(f"📚 Βρέθηκαν {len(pdf_files)} PDF αρχεία")
+    print(f"Βρέθηκαν {len(pdf_files)} PDF αρχεία")
     
     for pdf_path in pdf_files:
-        print(f"  📄 Φόρτωση: {pdf_path.name}")
+        print(f"  Φόρτωση: {pdf_path.name}")
         loader = PyPDFLoader(str(pdf_path))
         docs = loader.load()
         
@@ -56,11 +57,12 @@ def split_documents(documents: list) -> list:
 
 
 def create_vectorstore(chunks: list, persist_dir: Path):
-    """Create FAISS vector store with embeddings."""
-    print("Δημιουργία embeddings (μπορεί να πάρει λίγο...)...")
+    """Create FAISS vector store with Gemini embeddings."""
+    print("Δημιουργία embeddings με Gemini (μπορεί να πάρει λίγο)...")
     
-    embeddings = HuggingFaceEmbeddings(
-        model_name="sentence-transformers/all-MiniLM-L6-v2"
+    # Use Gemini embeddings (supports Greek!)
+    embeddings = GoogleGenerativeAIEmbeddings(
+        model="models/text-embedding-004"
     )
     
     vectorstore = FAISS.from_documents(

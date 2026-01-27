@@ -1,6 +1,6 @@
-# RAG Demo με Ελληνικά ΦΕΚ
+# Gemini RAG Demo με Ελληνικά ΦΕΚ
 
-Ένα απλό Retrieval-Augmented Generation (RAG) σύστημα που απαντά ερωτήσεις βασισμένο σε PDF αρχεία (ΦΕΚ).
+Ένα RAG (Retrieval-Augmented Generation) σύστημα που απαντά ερωτήσεις βασισμένο σε PDF αρχεία (ΦΕΚ), χρησιμοποιώντας Gemini για embeddings και generation.
 
 ## Quick Start
 
@@ -8,8 +8,8 @@
 
 ```bash
 # 1. Clone & install
-git clone https://github.com/angelospk/langdemo.git
-cd langdemo
+git clone https://github.com/angelospk/gemini-rag-demo.git
+cd gemini-rag-demo
 pip install -r requirements.txt
 
 # 2. Πρόσθεσε το API key (πάρε ένα από: https://makersuite.google.com/app/apikey)
@@ -24,29 +24,29 @@ python src/query.py
 
 ### Google Colab
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/angelospk/langdemo/blob/main/rag_demo.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/angelospk/gemini-rag-demo/blob/main/rag_demo.ipynb)
 
 1. Κάνε κλικ στο badge παραπάνω
 2. Τρέξε τα cells με τη σειρά
 3. Βάλε το Gemini API key σου όταν ζητηθεί
 
-## 📁 Project Structure
+## Project Structure
 
 ```
-langdemo/
+gemini-rag-demo/
 ├── pdfs/               # Τα PDF αρχεία (ΦΕΚ)
 ├── src/
-│   ├── ingest.py       # Script για indexing PDFs → FAISS
-│   └── query.py        # Script για ερωτήσεις
+│   ├── ingest.py       # PDF → FAISS ingestion με Gemini embeddings
+│   └── query.py        # Interactive Q&A με Gemini
 ├── rag_demo.ipynb      # Notebook για Colab
 ├── requirements.txt    # Python dependencies
 └── README.md
 ```
 
-## 🔧 Πώς Λειτουργεί
+## Πώς Λειτουργεί
 
 1. **Ingestion**: Τα PDFs διαβάζονται και χωρίζονται σε μικρά κομμάτια (chunks)
-2. **Embeddings**: Κάθε chunk μετατρέπεται σε vector με sentence-transformers
+2. **Embeddings**: Κάθε chunk μετατρέπεται σε vector με **Gemini text-embedding-004** (υποστηρίζει ελληνικά!)
 3. **Storage**: Τα vectors αποθηκεύονται στο FAISS (local vector database)
 4. **Query**: Όταν κάνεις ερώτηση:
    - Βρίσκει τα πιο σχετικά chunks (similarity search)
@@ -56,21 +56,26 @@ langdemo/
 ## Παράδειγμα
 
 ```
-Ερώτηση: Ποιες αποφάσεις αναφέρονται;
+Ερώτηση: Ποιο είναι το θέμα κάθε ΦΕΚ;
 
 Απάντηση:
-Στα έγγραφα αναφέρονται οι εξής αποφάσεις...
+Με βάση τα αποσπάσματα, τα θέματα κάθε ΦΕΚ είναι τα εξής:
+1. Διαμόρφωση ακινήτου και συνεργασία φορέων
+2. Νομικές διατάξεις για τη δημόσια διοίκηση
+3. Ναυτιλιακές ρυθμίσεις για ελληνικά πληρώματα
+4. Αρμοδιότητες και δράσεις Δήμου
 
 Πηγές:
-  • 20260200262.pdf (σελ. 1)
-  • 20260200264.pdf (σελ. 3)
+  - 20260200262.pdf (σελ. 4)
+  - 20260200264.pdf (σελ. 2)
+  - 20260200265.pdf (σελ. 2)
+  - 20260200271.pdf (σελ. 3)
 ```
 
 ## Technologies
 
-- **FAISS** - Vector database (runs locally, by Facebook AI)
-- **LangChain** - RAG framework
-- **Sentence-Transformers** - Embeddings (all-MiniLM-L6-v2)
-- **Gemini API** - LLM for generation (free tier)
+- **LangChain** - RAG framework (LCEL chains, document loaders, text splitters)
+- **FAISS** - Vector database (local, by Meta AI)
+- **Gemini text-embedding-004** - Embeddings (υποστηρίζει ελληνικά)
+- **Gemini 2.5 Flash** - LLM for generation
 - **PyPDF** - PDF parsing
-

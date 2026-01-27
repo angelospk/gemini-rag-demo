@@ -1,16 +1,15 @@
 """
 Query the RAG system.
 Uses FAISS for retrieval and Gemini for generation.
-Uses modern LCEL (LangChain Expression Language) approach.
 """
 
 import os
+os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"  # Fix OpenMP conflict
 from pathlib import Path
 
 from dotenv import load_dotenv
 from langchain_community.vectorstores import FAISS
-from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_google_genai import GoogleGenerativeAIEmbeddings, ChatGoogleGenerativeAI
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.runnables import RunnablePassthrough
@@ -38,8 +37,9 @@ def load_vectorstore() -> FAISS:
             "   Τρέξε πρώτα: python src/ingest.py"
         )
     
-    embeddings = HuggingFaceEmbeddings(
-        model_name="sentence-transformers/all-MiniLM-L6-v2"
+    # Use same Gemini embeddings as ingestion
+    embeddings = GoogleGenerativeAIEmbeddings(
+        model="models/text-embedding-004"
     )
     
     vectorstore = FAISS.load_local(
@@ -79,7 +79,6 @@ def create_rag_chain(vectorstore: FAISS):
     
     retriever = vectorstore.as_retriever(search_kwargs={"k": 4})
     
-    # LCEL chain
     chain = (
         {"context": retriever | format_docs, "question": RunnablePassthrough()}
         | prompt
@@ -97,10 +96,10 @@ def main():
     print("=" * 50)
     print("Γράψε 'exit' για έξοδο\n")
     
-    print("📂 Φόρτωση βάσης δεδομένων...")
+    print("Φόρτωση βάσης δεδομένων...")
     vectorstore = load_vectorstore()
     
-    print("🤖 Σύνδεση με Gemini...")
+    print("Σύνδεση με Gemini...")
     chain, retriever = create_rag_chain(vectorstore)
     print("Έτοιμο!\n")
     
@@ -108,33 +107,30 @@ def main():
         question = input("Ερώτηση: ").strip()
         
         if question.lower() in ["exit", "quit", "q", "έξοδος"]:
-            print("👋 Αντίο!")
+            print("Αντίο!")
             break
         
         if not question:
             continue
         
-        print("\n🔄 Αναζήτηση και δημιουργία απάντησης...\n")
+        print("\nΑναζήτηση και δημιουργία απάντησης...\n")
         
         try:
-            # Get answer
             answer = chain.invoke(question)
-            
-            # Get source documents
             source_docs = retriever.invoke(question)
             
-            print("📝 Απάντηση:")
+            print("Απάντηση:")
             print("-" * 40)
             print(answer)
             print("-" * 40)
             
-            print("\n📚 Πηγές:")
+            print("\nΠηγές:")
             sources = set()
             for doc in source_docs:
                 source_file = doc.metadata.get("source_file", "Άγνωστο")
                 page = doc.metadata.get("page", "?")
                 page_num = page + 1 if isinstance(page, int) else page
-                sources.add(f"  • {source_file} (σελ. {page_num})")
+                sources.add(f"  - {source_file} (σελ. {page_num})")
             print("\n".join(sorted(sources)))
             print()
             
