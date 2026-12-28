@@ -12,7 +12,12 @@ from langchain_community.vectorstores import FAISS
 from langchain_google_genai import GoogleGenerativeAIEmbeddings, ChatGoogleGenerativeAI
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
-from langchain_core.runnables import RunnablePassthrough
+from langchain_core.runnables import RunnableLambda, RunnablePassthrough
+
+try:
+    from .retrieval import retrieve_documents
+except ImportError:  # Running the file directly from the repository root.
+    from retrieval import retrieve_documents
 
 # Load environment variables
 load_dotenv()
@@ -53,7 +58,13 @@ def load_vectorstore() -> FAISS:
 
 def format_docs(docs):
     """Format retrieved documents into a single string."""
-    return "\n\n".join(doc.page_content for doc in docs)
+    formatted = []
+    for doc in docs:
+        source = doc.metadata.get("source_file", "Άγνωστο")
+        page = doc.metadata.get("page", "?")
+        page_num = page + 1 if isinstance(page, int) else page
+        formatted.append(f"[{source}, σελ. {page_num}]\n{doc.page_content}")
+    return "\n\n".join(formatted)
 
 
 def create_rag_chain(vectorstore: FAISS):
@@ -77,7 +88,7 @@ def create_rag_chain(vectorstore: FAISS):
         ("human", "{question}"),
     ])
     
-    retriever = vectorstore.as_retriever(search_kwargs={"k": 4})
+    retriever = RunnableLambda(lambda question: retrieve_documents(vectorstore, question))
     
     chain = (
         {"context": retriever | format_docs, "question": RunnablePassthrough()}
